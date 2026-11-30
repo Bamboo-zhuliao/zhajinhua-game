@@ -224,15 +224,15 @@
 
     /* Speech Bubble */
     @keyframes popBubble {
-      0% { opacity: 0; transform: translateY(6px) scale(0.92); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+      0% { opacity: 0; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1); }
     }
     .speech-bubble {
       pointer-events: none;
-      max-width: 148px;
+      max-width: 152px;
     }
-    .speech-bubble.bubble-fresh {
-      animation: popBubble 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .speech-bubble.bubble-fresh .speech-bubble-inner {
+      animation: popBubble 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* Flying Chip */
@@ -1819,7 +1819,9 @@
         const bubbleAge = bubble ? (Date.now() - bubble.ts) : 99999;
         const showBubble = bubble && bubbleAge < 3200;
         const bubbleFreshCls = bubbleAge < 350 ? 'bubble-fresh' : '';
-        const bubblePosCls = (slotNum === 1 || slotNum === 2)
+        const isTopRow = (slotNum === 2 || slotNum === 3 || slotNum === 4);
+        const bubbleVertCls = isTopRow ? 'top-full mt-1.5' : 'bottom-full mb-1.5';
+        const bubbleHorizCls = (slotNum === 1 || slotNum === 2)
           ? 'left-0'
           : (slotNum === 4 || slotNum === 5)
             ? 'right-0'
@@ -1828,30 +1830,32 @@
         const rankHint = showCardsFaceUp ? `<div class="text-center text-[9px] font-bold text-amber-300 mt-0.5 leading-none">${evaluateHand(player.cards).name}</div>` : '';
 
         return `
-          <div data-seat-player-id="${player.id}" class="seat-card relative rounded-2xl p-1.5 bg-slate-950/78 border ${isWinner ? 'border-amber-400' : 'border-white/15'} backdrop-blur-sm transition-all ${isTurn ? 'turn-active' : ''} ${isTargetable ? 'compare-target' : ''} ${isOut ? 'opacity-55' : ''}">
-            ${showBubble ? `<div class="speech-bubble ${bubbleFreshCls} absolute -top-6 ${bubblePosCls} truncate px-2 py-0.5 rounded-full bg-amber-100 text-slate-950 text-[10px] font-bold shadow-lg z-30">${escapeHtml(bubble.text)}</div>` : ''}
+          <div data-seat-player-id="${player.id}" class="seat-card relative rounded-2xl p-1.5 bg-slate-950/78 border ${isWinner ? 'border-amber-400' : 'border-white/15'} backdrop-blur-sm transition-all ${isTurn ? 'turn-active' : ''} ${isTargetable ? 'compare-target' : ''}">
+            ${showBubble ? `<div class="speech-bubble ${bubbleFreshCls} absolute ${bubbleVertCls} ${bubbleHorizCls} z-30"><div class="speech-bubble-inner truncate px-2.5 py-0.5 rounded-full bg-amber-100 text-slate-950 text-[10px] font-bold shadow-lg border border-amber-300/60">${escapeHtml(bubble.text)}</div></div>` : ''}
             ${isDealer ? `<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center shadow border border-slate-950 z-20">庄</span>` : ''}
-            <div class="flex items-center gap-1 sm:gap-1.5">
-              <div class="relative w-6 h-6 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-white/25 shrink-0">
-                ${player.avatar}
-                <span class="absolute bottom-0 right-0 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 border border-slate-950"></span>
+            <div class="${isOut ? 'opacity-55' : ''}">
+              <div class="flex items-center gap-1 sm:gap-1.5">
+                <div class="relative w-6 h-6 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-white/25 shrink-0">
+                  ${player.avatar}
+                  <span class="absolute bottom-0 right-0 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 border border-slate-950"></span>
+                </div>
+                <div class="min-w-0 flex-1 leading-tight">
+                  <div class="text-[11px] sm:text-xs font-bold text-white truncate">${escapeHtml(player.name)}</div>
+                  <div class="text-[10px] text-amber-300 font-semibold tabular-nums truncate">🪙${player.chips}</div>
+                </div>
               </div>
-              <div class="min-w-0 flex-1 leading-tight">
-                <div class="text-[11px] sm:text-xs font-bold text-white truncate">${escapeHtml(player.name)}</div>
-                <div class="text-[10px] text-amber-300 font-semibold tabular-nums truncate">🪙${player.chips}</div>
+              <div class="mt-1 flex items-center justify-between gap-1">
+                <span class="text-[9px] px-1 py-0.5 rounded ${statusCls} truncate shrink-0">${statusBadge}</span>
+                <span class="text-[9px] text-slate-300/90 truncate tabular-nums">${escapeHtml(player.lastAction || '')}</span>
               </div>
+              ${player.cards.length === 3 ? `
+                <div class="mt-1 flex items-center justify-center gap-0.5">
+                  ${player.cards.map(c => renderMiniCard(c, showCardsFaceUp)).join('')}
+                </div>
+                ${rankHint}
+              ` : ''}
+              ${isTargetable ? `<div class="mt-1 text-center text-[10px] font-extrabold text-orange-300 leading-none">👆 点击比牌</div>` : ''}
             </div>
-            <div class="mt-1 flex items-center justify-between gap-1">
-              <span class="text-[9px] px-1 py-0.5 rounded ${statusCls} truncate shrink-0">${statusBadge}</span>
-              <span class="text-[9px] text-slate-300/90 truncate tabular-nums">${escapeHtml(player.lastAction || '')}</span>
-            </div>
-            ${player.cards.length === 3 ? `
-              <div class="mt-1 flex items-center justify-center gap-0.5">
-                ${player.cards.map(c => renderMiniCard(c, showCardsFaceUp)).join('')}
-              </div>
-              ${rankHint}
-            ` : ''}
-            ${isTargetable ? `<div class="mt-1 text-center text-[10px] font-extrabold text-orange-300 leading-none">👆 点击比牌</div>` : ''}
           </div>
         `;
       }
