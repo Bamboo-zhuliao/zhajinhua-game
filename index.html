@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#061410" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
   <title>黄金三张 · 炸金花（5位常驻AI牌友）</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
@@ -16,6 +21,8 @@
       --gold-dark: #c99228;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
 
     * {
@@ -25,16 +32,24 @@
       -webkit-user-select: none;
     }
 
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
+      height: 100%;
       height: 100dvh;
       overflow: hidden;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overscroll-behavior: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", 'Inter', sans-serif;
       background: #061410;
       color: #f8fafc;
       touch-action: manipulation;
+      -webkit-font-smoothing: antialiased;
     }
 
     /* App Container */
@@ -42,29 +57,43 @@
       display: flex;
       flex-direction: column;
       width: 100%;
+      height: 100%;
       height: 100dvh;
-      padding-top: var(--safe-top);
-      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
       background: radial-gradient(circle at 50% 42%, #0e2c22 0%, #061410 100%);
       position: relative;
       overflow: hidden;
     }
 
+    .app-header {
+      padding-top: calc(6px + var(--safe-top));
+      padding-bottom: 6px;
+    }
+
+    .app-footer {
+      padding-bottom: calc(10px + var(--safe-bottom));
+    }
+
+    .modal-safe-bottom {
+      padding-bottom: calc(16px + var(--safe-bottom));
+    }
+
     /* Felt Poker Table */
     .table-felt {
       background: radial-gradient(ellipse at 50% 45%, var(--felt-center) 0%, var(--felt-mid) 58%, var(--felt-edge) 100%);
-      border: 6px solid #2b1d14;
+      border: 5px solid #2b1d14;
       box-shadow:
-        inset 0 0 0 2px rgba(245, 200, 91, 0.28),
-        inset 0 0 40px rgba(0, 0, 0, 0.65),
-        0 12px 32px rgba(0, 0, 0, 0.7);
+        inset 0 0 0 1.5px rgba(245, 200, 91, 0.28),
+        inset 0 0 36px rgba(0, 0, 0, 0.65),
+        0 10px 28px rgba(0, 0, 0, 0.7);
       position: relative;
     }
 
     .table-felt::after {
       content: '';
       position: absolute;
-      inset: 10px;
+      inset: 8px;
       border-radius: inherit;
       border: 1px dashed rgba(245, 200, 91, 0.16);
       pointer-events: none;
@@ -79,16 +108,41 @@
       animation: pulseGold 1.4s ease-in-out infinite;
     }
 
+    /* Pot Bump Animation */
+    @keyframes potBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    .pot-bump {
+      animation: potBump 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     /* 3D Card Flip */
     .card-scene {
-      perspective: 700px;
+      perspective: 800px;
+      width: 64px;
+      height: 90px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .card-scene:nth-child(1) { transform: rotate(-3.5deg) translateY(2px); }
+    .card-scene:nth-child(2) { transform: translateY(-3px); z-index: 2; }
+    .card-scene:nth-child(3) { transform: rotate(3.5deg) translateY(2px); }
+
+    @media (min-width: 640px) {
+      .card-scene {
+        width: 76px;
+        height: 108px;
+      }
+    }
+
     .card-inner {
       position: relative;
       width: 100%;
       height: 100%;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
       transform-style: preserve-3d;
+      will-change: transform;
     }
     .card-inner.is-flipped {
       transform: rotateY(180deg);
@@ -98,7 +152,7 @@
       inset: 0;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      border-radius: 8px;
+      border-radius: 9px;
       overflow: hidden;
     }
     .card-back {
@@ -111,7 +165,7 @@
     .card-back-pattern {
       width: calc(100% - 6px);
       height: calc(100% - 6px);
-      border-radius: 5px;
+      border-radius: 6px;
       border: 1px solid rgba(191, 219, 254, 0.45);
       background-image: repeating-linear-gradient(
         45deg,
@@ -128,13 +182,22 @@
       background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
       border: 1px solid #cbd5e1;
       transform: rotateY(180deg);
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Tap-to-look subtle pulse */
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.88; transform: translate(-50%, 0) scale(1); }
+      50% { opacity: 1; transform: translate(-50%, -2px) scale(1.03); }
+    }
+    .look-hint-pill {
+      animation: softPulse 1.8s ease-in-out infinite;
     }
 
     /* Mini Card for AI seats */
     .mini-card {
-      width: 24px;
-      height: 34px;
+      width: 22px;
+      height: 31px;
       border-radius: 4px;
       font-size: 10px;
       line-height: 1;
@@ -148,16 +211,28 @@
       }
     }
 
+    /* Seat Card Fluid Width for Mobile */
+    .seat-card {
+      width: 100%;
+      max-width: 104px;
+    }
+    @media (min-width: 640px) {
+      .seat-card {
+        max-width: 124px;
+      }
+    }
+
     /* Speech Bubble */
     @keyframes popBubble {
-      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.9); }
-      15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -4px) scale(0.95); }
+      0% { opacity: 0; transform: translateY(6px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .speech-bubble {
-      animation: popBubble 3.2s ease forwards;
       pointer-events: none;
+      max-width: 148px;
+    }
+    .speech-bubble.bubble-fresh {
+      animation: popBubble 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* Flying Chip */
@@ -167,23 +242,46 @@
       100% { transform: translate(0px, 0px) scale(0.6); opacity: 0; }
     }
     .flying-chip {
-      animation: chipFly 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: chipFly 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       pointer-events: none;
     }
 
     /* Compare Target Pulse */
     @keyframes targetPulse {
       0%, 100% { transform: scale(1); box-shadow: 0 0 0 2px #f97316, 0 0 18px rgba(249, 115, 22, 0.7); }
-      50% { transform: scale(1.04); box-shadow: 0 0 0 4px #fb923c, 0 0 24px rgba(249, 115, 22, 0.95); }
+      50% { transform: scale(1.03); box-shadow: 0 0 0 4px #fb923c, 0 0 24px rgba(249, 115, 22, 0.95); }
     }
     .compare-target {
       animation: targetPulse 1s ease-in-out infinite;
       cursor: pointer;
     }
 
+    /* Bottom Sheet Entrance Animation */
+    @keyframes sheetSlideUp {
+      from { transform: translateY(28px); opacity: 0.75; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-panel {
+      animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    /* Popover Entrance */
+    @keyframes popUp {
+      from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .popover-anim {
+      animation: popUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     /* Custom Scrollbar for Modals */
+    .custom-scroll {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
     .custom-scroll::-webkit-scrollbar {
-      width: 5px;
+      width: 4px;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
       background: rgba(148, 163, 184, 0.35);
@@ -192,17 +290,73 @@
 
     /* Button Press Feedback */
     .tap-btn {
-      transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
     }
     .tap-btn:active:not(:disabled) {
-      transform: scale(0.95);
+      transform: scale(0.94);
+    }
+
+    /* Short Mobile Screens (e.g. iPhone SE / WeChat / Chrome mobile toolbar) */
+    @media (max-height: 700px) {
+      .card-scene {
+        width: 56px;
+        height: 78px;
+      }
+      .mini-card {
+        width: 19px;
+        height: 27px;
+        font-size: 9px;
+      }
+      .table-felt {
+        border-width: 4px;
+      }
+      #pot-center {
+        padding-top: 6px;
+        padding-bottom: 6px;
+      }
+      #pot-amount {
+        font-size: 1.35rem;
+        line-height: 1.15;
+      }
+    }
+
+    @media (max-height: 610px) {
+      .card-scene {
+        width: 50px;
+        height: 70px;
+      }
+      .seat-card {
+        padding: 4px !important;
+      }
+      .mini-card {
+        width: 17px;
+        height: 24px;
+        font-size: 8px;
+      }
+      #human-seat-pill {
+        margin-top: 4px;
+        padding-top: 3px;
+        padding-bottom: 3px;
+      }
+    }
+
+    /* Very Narrow Mobile Screens (<= 360px) */
+    @media (max-width: 365px) {
+      .seat-card {
+        padding: 4px !important;
+      }
+      #unit-info {
+        font-size: 9px;
+        padding-left: 6px;
+        padding-right: 6px;
+      }
     }
   </style>
 </head>
 <body>
   <div id="app">
     <!-- Top Compact Header -->
-    <header class="flex items-center justify-between px-3 py-2 bg-black/45 border-b border-emerald-900/60 shrink-0 z-20">
+    <header class="app-header flex items-center justify-between px-3 bg-black/50 backdrop-blur-md border-b border-emerald-900/60 shrink-0 z-20">
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md shrink-0">
           <span class="text-slate-950 font-extrabold text-sm">金</span>
@@ -217,67 +371,67 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-sound" type="button" aria-label="切换音效" class="tap-btn w-8 h-8 rounded-lg bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-slate-200 hover:bg-slate-700">
+        <button id="btn-sound" type="button" aria-label="切换音效" class="tap-btn w-9 h-9 rounded-xl bg-slate-800/85 border border-slate-700/70 flex items-center justify-center text-slate-200 hover:bg-slate-700">
           <span id="sound-icon" class="text-sm">🔊</span>
         </button>
-        <button id="btn-roster" type="button" class="tap-btn h-8 px-2.5 rounded-lg bg-slate-800/80 border border-slate-700/70 text-xs font-medium text-amber-200 hover:bg-slate-700">
+        <button id="btn-roster" type="button" class="tap-btn h-9 px-2.5 rounded-xl bg-slate-800/85 border border-slate-700/70 text-xs font-semibold text-amber-200 hover:bg-slate-700">
           牌友
         </button>
-        <button id="btn-room" type="button" class="tap-btn h-8 px-2.5 rounded-lg bg-slate-800/80 border border-slate-700/70 text-xs font-medium text-emerald-200 hover:bg-slate-700">
+        <button id="btn-room" type="button" class="tap-btn h-9 px-2.5 rounded-xl bg-slate-800/85 border border-slate-700/70 text-xs font-semibold text-emerald-200 hover:bg-slate-700">
           房间
         </button>
-        <button id="btn-rules" type="button" class="tap-btn h-8 px-2.5 rounded-lg bg-slate-800/80 border border-slate-700/70 text-xs font-medium text-slate-200 hover:bg-slate-700">
+        <button id="btn-rules" type="button" class="tap-btn h-9 px-2.5 rounded-xl bg-slate-800/85 border border-slate-700/70 text-xs font-semibold text-slate-200 hover:bg-slate-700">
           规则
         </button>
       </div>
     </header>
 
     <!-- Main Table Area -->
-    <main class="relative flex-1 flex flex-col justify-between px-2.5 pt-2 pb-1 min-h-0 overflow-hidden">
+    <main class="relative flex-1 flex flex-col justify-between px-2 sm:px-3 pt-1.5 pb-1 min-h-0 overflow-hidden">
       <!-- Poker Felt Oval -->
-      <div id="poker-table" class="table-felt flex-1 rounded-[36px] sm:rounded-[56px] max-w-2xl w-full mx-auto flex flex-col justify-between p-2 sm:p-4 min-h-0">
+      <div id="poker-table" class="table-felt flex-1 rounded-[32px] sm:rounded-[56px] max-w-2xl w-full mx-auto flex flex-col justify-between p-1.5 sm:p-4 min-h-0">
 
         <!-- Top 3 AI Seats (Seats 2, 3, 4 -> indices 2, 3, 4) -->
-        <div class="grid grid-cols-3 gap-1.5 sm:gap-3 items-start z-10">
-          <div id="seat-slot-2" class="flex justify-center"></div>
-          <div id="seat-slot-3" class="flex justify-center -mt-0.5"></div>
-          <div id="seat-slot-4" class="flex justify-center"></div>
+        <div class="grid grid-cols-3 gap-1 sm:gap-3 items-start z-10">
+          <div id="seat-slot-2" class="flex justify-center min-w-0"></div>
+          <div id="seat-slot-3" class="flex justify-center -mt-0.5 min-w-0"></div>
+          <div id="seat-slot-4" class="flex justify-center min-w-0"></div>
         </div>
 
         <!-- Middle Row: Left AI Seat (1), Center Pot Info, Right AI Seat (5) -->
-        <div class="grid grid-cols-[minmax(88px,1fr)_minmax(118px,1.25fr)_minmax(88px,1fr)] sm:grid-cols-[1fr_1.4fr_1fr] gap-1.5 sm:gap-3 items-center my-auto z-10">
-          <div id="seat-slot-1" class="flex justify-start"></div>
+        <div class="grid grid-cols-[minmax(82px,1fr)_minmax(108px,1.22fr)_minmax(82px,1fr)] sm:grid-cols-[1fr_1.4fr_1fr] gap-1 sm:gap-3 items-center my-auto z-10">
+          <div id="seat-slot-1" class="flex justify-start min-w-0"></div>
 
           <!-- Center Pot & Status -->
-          <div id="pot-center" class="relative flex flex-col items-center justify-center py-2 px-2 rounded-2xl bg-black/30 border border-amber-400/25 backdrop-blur-[2px]">
-            <div class="text-[10px] text-emerald-200/80 font-medium tracking-wider uppercase flex items-center gap-1.5">
+          <div id="pot-center" class="relative flex flex-col items-center justify-center py-2 px-1.5 sm:px-2.5 rounded-2xl bg-black/32 border border-amber-400/25 backdrop-blur-[2px] min-w-0">
+            <div class="text-[10px] text-emerald-200/85 font-medium tracking-wide flex items-center gap-1 whitespace-nowrap">
               <span id="round-indicator">准备开局</span>
               <span class="text-amber-400/50">•</span>
               <span id="rule-235-tag">235吃豹子</span>
             </div>
             <div class="mt-0.5 flex items-baseline gap-1">
-              <span class="text-xs text-amber-400 font-semibold">底池</span>
-              <span id="pot-amount" class="text-2xl sm:text-3xl font-extrabold text-amber-300 tabular-nums drop-shadow">0</span>
+              <span class="text-[11px] sm:text-xs text-amber-400 font-semibold">底池</span>
+              <span id="pot-amount" class="text-2xl sm:text-3xl font-extrabold text-amber-300 tabular-nums drop-shadow inline-block">0</span>
             </div>
-            <div id="unit-info" class="mt-0.5 text-[10px] sm:text-xs text-slate-200/90 bg-black/35 px-2 py-0.5 rounded-full border border-white/10 tabular-nums">
+            <div id="unit-info" class="mt-0.5 text-[10px] sm:text-xs text-slate-200/90 bg-black/40 px-2 py-0.5 rounded-full border border-white/10 tabular-nums whitespace-nowrap max-w-full truncate">
               底注 10 · 闷 10 / 看 20
             </div>
-            <div id="action-ticker" class="mt-1.5 text-[11px] text-amber-100/90 text-center leading-tight line-clamp-1 max-w-full px-1">
+            <div id="action-ticker" class="mt-1 text-[10px] sm:text-[11px] text-amber-100/90 text-center leading-tight line-clamp-1 max-w-full px-0.5">
               点击下方“开始发牌”即可开局
             </div>
             <!-- Chip Flight Layer -->
             <div id="chip-flight-layer" class="absolute inset-0 pointer-events-none flex items-center justify-center overflow-visible"></div>
           </div>
 
-          <div id="seat-slot-5" class="flex justify-end"></div>
+          <div id="seat-slot-5" class="flex justify-end min-w-0"></div>
         </div>
 
         <!-- Bottom Inside Table: Active Human Player Cards & Info -->
         <div class="flex flex-col items-center justify-end z-10 pb-0.5">
           <!-- Compare Mode Banner -->
           <div id="compare-banner" class="hidden mb-1.5 px-3 py-1 rounded-full bg-orange-500/95 text-slate-950 text-xs font-bold shadow-lg flex items-center gap-2">
-            <span>请点击桌上一位对手进行比牌</span>
-            <button id="btn-cancel-compare" type="button" class="underline text-slate-900 font-extrabold">取消</button>
+            <span>👆 请点击桌上一位对手比牌</span>
+            <button id="btn-cancel-compare" type="button" class="px-1.5 py-0.5 rounded-full bg-slate-950/15 text-slate-950 font-extrabold">取消</button>
           </div>
 
           <!-- Human Cards + Rank Badge -->
@@ -285,24 +439,30 @@
             <div id="human-hand-badge" class="hidden mb-1 px-2.5 py-0.5 rounded-full bg-amber-400/95 text-slate-950 text-[11px] font-extrabold shadow">
               单张
             </div>
-            <div id="human-cards-wrap" class="flex items-center justify-center gap-2 sm:gap-3 cursor-pointer" title="点击看牌">
-              <!-- 3 Cards rendered dynamically -->
+            <div class="relative">
+              <div id="human-cards-wrap" class="flex items-center justify-center gap-1.5 sm:gap-3 cursor-pointer py-0.5" title="点击看牌">
+                <!-- 3 Cards rendered dynamically -->
+              </div>
+              <div id="human-look-hint" class="hidden look-hint-pill pointer-events-none absolute -bottom-1 left-1/2 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-950/85 border border-sky-400/50 text-sky-200 text-[10px] font-bold shadow-lg z-10">
+                轻触牌面看牌
+              </div>
             </div>
           </div>
 
           <!-- Human Info Pill -->
-          <div id="human-seat-pill" class="mt-1.5 flex items-center gap-2.5 px-3 py-1 rounded-full bg-black/55 border border-emerald-500/35 max-w-full">
+          <div id="human-seat-pill" class="mt-1.5 flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/60 border border-emerald-500/35 max-w-full">
             <div id="human-avatar-wrap" class="w-6 h-6 rounded-full overflow-hidden shrink-0 bg-emerald-800 flex items-center justify-center"></div>
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span id="human-name" class="text-xs font-bold text-white truncate max-w-[90px]">我</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span id="human-dealer-tag" class="hidden text-[9px] w-4 h-4 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center shrink-0">庄</span>
+              <span id="human-name" class="text-xs font-bold text-white truncate max-w-[82px]">我</span>
               <span id="human-status-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 shrink-0">等待中</span>
             </div>
-            <div class="flex items-center gap-1 text-amber-300 font-bold text-xs tabular-nums shrink-0">
+            <div class="flex items-center gap-0.5 text-amber-300 font-bold text-xs tabular-nums shrink-0">
               <span>🪙</span>
               <span id="human-chips">2000</span>
             </div>
-            <button id="btn-refill" type="button" class="hidden tap-btn text-[10px] px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-bold">
-              领筹码
+            <button id="btn-refill" type="button" class="hidden tap-btn text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold shrink-0">
+              +领筹码
             </button>
           </div>
         </div>
@@ -310,52 +470,61 @@
     </main>
 
     <!-- Bottom Thumb-Friendly Action Dock -->
-    <footer class="relative shrink-0 px-2.5 pt-1.5 pb-2.5 bg-slate-950/90 border-t border-emerald-900/60 z-20">
+    <footer class="app-footer relative shrink-0 px-2.5 pt-1.5 bg-slate-950/92 backdrop-blur-md border-t border-emerald-900/60 z-20">
       <!-- Raise Popover -->
-      <div id="raise-popover" class="hidden absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-[calc(100%-20px)] max-w-md bg-slate-900/98 border border-amber-400/40 rounded-2xl p-2.5 shadow-2xl z-30">
-        <div class="flex items-center justify-between mb-2 px-1">
+      <div id="raise-popover" class="hidden popover-anim absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-[calc(100%-16px)] max-w-md bg-slate-900/98 border border-amber-400/45 rounded-2xl p-3 shadow-2xl z-30">
+        <div class="flex items-center justify-between mb-2 px-0.5">
           <span class="text-xs font-bold text-amber-300">选择加注额度</span>
-          <span id="raise-hint" class="text-[11px] text-slate-300 tabular-nums">当前单注 10</span>
+          <div class="flex items-center gap-2">
+            <span id="raise-hint" class="text-[11px] text-slate-300 tabular-nums">当前单注 10</span>
+            <button id="btn-close-raise" type="button" aria-label="关闭加注面板" class="tap-btn w-6 h-6 rounded-full bg-slate-800 text-slate-300 text-xs flex items-center justify-center">✕</button>
+          </div>
         </div>
-        <div id="raise-options" class="grid grid-cols-4 gap-1.5">
+        <div id="raise-options" class="grid grid-cols-4 gap-2">
           <!-- Populated dynamically -->
         </div>
       </div>
 
       <div class="max-w-2xl mx-auto">
+        <!-- Subtle Turn Status Indicator (shown during AI turns) -->
+        <div id="turn-status-bar" class="hidden mb-1.5 text-center text-[11px] text-emerald-300/90 font-medium flex items-center justify-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+          <span id="turn-status-text">等待对手行动…</span>
+        </div>
+
         <!-- Idle / Showdown Action Bar -->
         <div id="bar-idle" class="flex items-center gap-2">
-          <button id="btn-deal" type="button" class="tap-btn flex-1 h-12 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 font-extrabold text-base shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
+          <button id="btn-deal" type="button" class="tap-btn flex-1 h-[52px] rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 font-extrabold text-base shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2">
             <span>🃏</span>
             <span id="btn-deal-text">开始发牌</span>
           </button>
-          <button id="btn-toggle-auto" type="button" class="tap-btn h-12 px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 flex flex-col items-center justify-center leading-tight shrink-0">
+          <button id="btn-toggle-auto" type="button" class="tap-btn h-[52px] px-3.5 rounded-2xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 flex flex-col items-center justify-center leading-tight shrink-0">
             <span>自动开局</span>
-            <span id="auto-deal-state" class="text-[10px] text-slate-400">关</span>
+            <span id="auto-deal-state" class="text-[10px] text-slate-400 mt-0.5">关</span>
           </button>
         </div>
 
-        <!-- Playing Action Bar -->
-        <div id="bar-playing" class="hidden grid grid-cols-5 gap-1.5 sm:gap-2">
-          <button id="btn-fold" type="button" class="tap-btn h-12 rounded-xl bg-rose-950/90 border border-rose-500/45 text-rose-200 font-bold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight disabled:opacity-35">
+        <!-- Playing Action Bar (Weighted for Thumb Ergonomics: Call is wider) -->
+        <div id="bar-playing" class="hidden grid grid-cols-[0.86fr_0.92fr_1.28fr_0.96fr_0.98fr] gap-1.5 sm:gap-2">
+          <button id="btn-fold" type="button" class="tap-btn h-[52px] rounded-2xl bg-rose-950/90 border border-rose-500/45 text-rose-200 font-bold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight disabled:opacity-35">
             <span>弃牌</span>
-            <span class="text-[10px] text-rose-300/70 font-normal">放弃</span>
+            <span class="text-[10px] text-rose-300/75 font-normal mt-0.5">放弃</span>
           </button>
-          <button id="btn-look" type="button" class="tap-btn h-12 rounded-xl bg-sky-950/90 border border-sky-400/45 text-sky-200 font-bold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight disabled:opacity-35">
+          <button id="btn-look" type="button" class="tap-btn h-[52px] rounded-2xl bg-sky-950/90 border border-sky-400/45 text-sky-200 font-bold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight disabled:opacity-35">
             <span>看牌</span>
-            <span id="btn-look-sub" class="text-[10px] text-sky-300/70 font-normal">翻倍注</span>
+            <span id="btn-look-sub" class="text-[10px] text-sky-300/75 font-normal mt-0.5">翻倍注</span>
           </button>
-          <button id="btn-call" type="button" class="tap-btn h-12 rounded-xl bg-emerald-600 border border-emerald-400/60 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight shadow-md disabled:opacity-35">
-            <span>跟注</span>
-            <span id="btn-call-cost" class="text-[10px] text-emerald-100 font-semibold tabular-nums">10</span>
+          <button id="btn-call" type="button" class="tap-btn h-[52px] rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 border border-emerald-300/60 text-white font-extrabold text-sm flex flex-col items-center justify-center leading-tight shadow-lg shadow-emerald-900/50 disabled:opacity-35">
+            <span id="btn-call-label">跟注</span>
+            <span id="btn-call-cost" class="text-[11px] text-emerald-50 font-bold tabular-nums mt-0.5">10</span>
           </button>
-          <button id="btn-raise" type="button" class="tap-btn h-12 rounded-xl bg-amber-500 border border-amber-300/70 text-slate-950 font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight shadow-md disabled:opacity-35">
+          <button id="btn-raise" type="button" class="tap-btn h-[52px] rounded-2xl bg-amber-500 border border-amber-300/70 text-slate-950 font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight shadow-md disabled:opacity-35">
             <span>加注</span>
-            <span class="text-[10px] text-slate-900/80 font-semibold">抬高</span>
+            <span class="text-[10px] text-slate-900/80 font-semibold mt-0.5">抬高</span>
           </button>
-          <button id="btn-compare" type="button" class="tap-btn h-12 rounded-xl bg-orange-600 border border-orange-400/60 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight shadow-md disabled:opacity-35">
-            <span>比牌</span>
-            <span id="btn-compare-cost" class="text-[10px] text-orange-100 font-semibold tabular-nums">第2轮起</span>
+          <button id="btn-compare" type="button" class="tap-btn h-[52px] rounded-2xl bg-orange-600 border border-orange-400/60 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center leading-tight shadow-md disabled:opacity-35">
+            <span id="btn-compare-label">比牌</span>
+            <span id="btn-compare-cost" class="text-[10px] text-orange-100 font-semibold tabular-nums mt-0.5">第2轮起</span>
           </button>
         </div>
       </div>
@@ -363,12 +532,12 @@
 
     <!-- Compare Clash Overlay -->
     <div id="compare-overlay" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-center justify-center p-4">
-      <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-amber-400/40 p-5 text-center shadow-2xl">
+      <div class="sheet-panel w-full max-w-sm rounded-3xl bg-slate-900 border border-amber-400/40 p-5 text-center shadow-2xl">
         <div class="text-xs font-bold text-amber-400 tracking-widest uppercase">⚔️ 牌面比拼</div>
         <div class="mt-4 flex items-center justify-between gap-3">
-          <div id="cmp-left" class="flex-1 flex flex-col items-center p-3 rounded-2xl bg-slate-800/80 border border-slate-700"></div>
-          <div class="text-2xl font-black text-amber-400 italic">VS</div>
-          <div id="cmp-right" class="flex-1 flex flex-col items-center p-3 rounded-2xl bg-slate-800/80 border border-slate-700"></div>
+          <div id="cmp-left" class="flex-1 flex flex-col items-center p-3 rounded-2xl bg-slate-800/80 border border-slate-700 min-w-0"></div>
+          <div class="text-2xl font-black text-amber-400 italic shrink-0">VS</div>
+          <div id="cmp-right" class="flex-1 flex flex-col items-center p-3 rounded-2xl bg-slate-800/80 border border-slate-700 min-w-0"></div>
         </div>
         <div id="cmp-result-text" class="mt-4 text-sm font-bold text-emerald-300"></div>
       </div>
@@ -380,36 +549,42 @@
       <div class="text-xs uppercase tracking-widest text-amber-400 font-semibold">同屏传机模式 · 隐私保护</div>
       <h2 id="handoff-title" class="mt-2 text-2xl font-extrabold text-white">请将手机交给 玩家2</h2>
       <p class="mt-2 text-sm text-slate-400 max-w-xs">确认周围其他真人玩家已移开视线后，点击下方按钮继续操作你的回合。</p>
-      <button id="btn-handoff-ready" type="button" class="tap-btn mt-6 px-8 h-12 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-base shadow-lg">
+      <button id="btn-handoff-ready" type="button" class="tap-btn mt-6 px-8 h-[52px] rounded-2xl bg-amber-400 text-slate-950 font-extrabold text-base shadow-lg">
         我已接过手机，开始操作
       </button>
     </div>
 
     <!-- Modal: 5 Permanent AI Roster & Leaderboard -->
-    <div id="modal-roster" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div class="w-full max-w-lg max-h-[85dvh] bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-800">
+    <div id="modal-roster" data-modal-backdrop="modal-roster" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="sheet-panel w-full max-w-lg max-h-[85dvh] bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
+        <div data-sheet-handle="modal-roster" class="sm:hidden flex justify-center pt-2.5 pb-1 cursor-grab">
+          <div class="w-10 h-1 rounded-full bg-slate-600/80"></div>
+        </div>
+        <div data-sheet-handle="modal-roster" class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
           <div>
             <h2 class="text-base font-bold text-amber-300">5位常驻AI牌友 · 实时战绩榜</h2>
             <p class="text-[11px] text-slate-400">永久驻场真实玩家档案，筹码与胜率自动持久化</p>
           </div>
-          <button data-close-modal="modal-roster" type="button" class="tap-btn w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+          <button data-close-modal="modal-roster" type="button" class="tap-btn w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
         </div>
-        <div id="roster-list" class="p-3.5 space-y-2.5 overflow-y-auto custom-scroll"></div>
+        <div id="roster-list" class="p-3.5 modal-safe-bottom space-y-2.5 overflow-y-auto custom-scroll"></div>
       </div>
     </div>
 
     <!-- Modal: Room & Mode Settings -->
-    <div id="modal-room" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div class="w-full max-w-lg max-h-[88dvh] bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-800">
+    <div id="modal-room" data-modal-backdrop="modal-room" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="sheet-panel w-full max-w-lg max-h-[88dvh] bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
+        <div data-sheet-handle="modal-room" class="sm:hidden flex justify-center pt-2.5 pb-1 cursor-grab">
+          <div class="w-10 h-1 rounded-full bg-slate-600/80"></div>
+        </div>
+        <div data-sheet-handle="modal-room" class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
           <div>
             <h2 class="text-base font-bold text-emerald-300">房间与座位管理</h2>
             <p class="text-[11px] text-slate-400">房间号 #8842 · 支持真人+AI混战与同屏传机</p>
           </div>
-          <button data-close-modal="modal-room" type="button" class="tap-btn w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+          <button data-close-modal="modal-room" type="button" class="tap-btn w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
         </div>
-        <div class="p-4 space-y-4 overflow-y-auto custom-scroll">
+        <div class="p-4 modal-safe-bottom space-y-4 overflow-y-auto custom-scroll">
           <!-- Play Mode -->
           <div>
             <label class="block text-xs font-bold text-slate-300 mb-2">对战模式</label>
@@ -431,8 +606,8 @@
               <label class="text-xs font-bold text-slate-300">真人玩家昵称</label>
               <div id="pass-count-wrap" class="hidden flex items-center gap-1.5">
                 <span class="text-[11px] text-slate-400">真人人数:</span>
-                <button data-human-count="2" type="button" class="human-count-btn px-2 py-0.5 rounded text-xs font-bold bg-slate-800">2人</button>
-                <button data-human-count="3" type="button" class="human-count-btn px-2 py-0.5 rounded text-xs font-bold bg-slate-800">3人</button>
+                <button data-human-count="2" type="button" class="human-count-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800">2人</button>
+                <button data-human-count="3" type="button" class="human-count-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800">3人</button>
               </div>
             </div>
             <div id="human-names-inputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
@@ -447,30 +622,40 @@
             <div id="ai-seat-toggles" class="grid grid-cols-1 gap-1.5"></div>
           </div>
 
-          <!-- Table Rules -->
+          <!-- Table Rules & Mobile Haptics -->
           <div class="grid grid-cols-2 gap-3 pt-1 border-t border-slate-800">
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1.5">底注金额</label>
               <div class="grid grid-cols-3 gap-1.5">
-                <button data-ante="10" type="button" class="ante-btn py-1.5 rounded-lg text-xs font-bold border">10</button>
-                <button data-ante="20" type="button" class="ante-btn py-1.5 rounded-lg text-xs font-bold border">20</button>
-                <button data-ante="50" type="button" class="ante-btn py-1.5 rounded-lg text-xs font-bold border">50</button>
+                <button data-ante="10" type="button" class="ante-btn py-2 rounded-lg text-xs font-bold border">10</button>
+                <button data-ante="20" type="button" class="ante-btn py-2 rounded-lg text-xs font-bold border">20</button>
+                <button data-ante="50" type="button" class="ante-btn py-2 rounded-lg text-xs font-bold border">50</button>
               </div>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1.5">特殊规则</label>
-              <button id="toggle-235" type="button" class="tap-btn w-full py-1.5 px-2 rounded-lg text-xs font-bold border flex items-center justify-between">
+              <button id="toggle-235" type="button" class="tap-btn w-full py-2 px-2.5 rounded-lg text-xs font-bold border flex items-center justify-between">
                 <span>235吃豹子</span>
                 <span id="toggle-235-label">开启</span>
               </button>
             </div>
           </div>
 
-          <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-            <button id="btn-reset-data" type="button" class="tap-btn px-3 py-2 rounded-xl bg-rose-950/70 border border-rose-500/40 text-xs font-semibold text-rose-200">
-              重置所有筹码与战绩
+          <div class="pt-1 border-t border-slate-800 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-slate-300">移动端震动反馈</div>
+              <div class="text-[11px] text-slate-400">发牌、看牌、加注与比牌时轻触震动</div>
+            </div>
+            <button id="toggle-haptics" type="button" class="tap-btn px-3 py-1.5 rounded-lg text-xs font-bold border">
+              开启
             </button>
-            <button id="btn-apply-room" type="button" class="tap-btn flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+            <button id="btn-reset-data" type="button" class="tap-btn px-3 py-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-xs font-semibold text-rose-200 shrink-0">
+              重置数据
+            </button>
+            <button id="btn-apply-room" type="button" class="tap-btn flex-1 py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">
               保存并应用（下局生效）
             </button>
           </div>
@@ -479,13 +664,16 @@
     </div>
 
     <!-- Modal: Rules -->
-    <div id="modal-rules" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div class="w-full max-w-lg max-h-[85dvh] bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-800">
-          <h2 class="text-base font-bold text-amber-300">炸金花规则说明</h2>
-          <button data-close-modal="modal-rules" type="button" class="tap-btn w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+    <div id="modal-rules" data-modal-backdrop="modal-rules" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="sheet-panel w-full max-w-lg max-h-[85dvh] bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden">
+        <div data-sheet-handle="modal-rules" class="sm:hidden flex justify-center pt-2.5 pb-1 cursor-grab">
+          <div class="w-10 h-1 rounded-full bg-slate-600/80"></div>
         </div>
-        <div class="p-4 space-y-3 text-xs sm:text-sm text-slate-300 overflow-y-auto custom-scroll leading-relaxed">
+        <div data-sheet-handle="modal-rules" class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+          <h2 class="text-base font-bold text-amber-300">炸金花规则说明</h2>
+          <button data-close-modal="modal-rules" type="button" class="tap-btn w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center">✕</button>
+        </div>
+        <div class="p-4 modal-safe-bottom space-y-3 text-xs sm:text-sm text-slate-300 overflow-y-auto custom-scroll leading-relaxed">
           <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
             <div class="font-bold text-amber-300 mb-1.5">牌型大小（从大到小）</div>
             <ol class="list-decimal list-inside space-y-1">
@@ -513,7 +701,7 @@
     </div>
 
     <!-- Toast Container -->
-    <div id="toast-box" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-1.5"></div>
+    <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-1.5 w-[90%] max-w-sm"></div>
   </div>
 
   <script>
@@ -609,6 +797,24 @@
             });
           }
         }
+      };
+
+      /* =========================================================
+         1.5 MOBILE HAPTIC FEEDBACK (Graceful Fallback)
+         ========================================================= */
+      const Haptics = {
+        vibrate(pattern) {
+          if (!persist || !persist.haptics) return;
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            try { navigator.vibrate(pattern); } catch (e) {}
+          }
+        },
+        tap() { this.vibrate(10); },
+        flip() { this.vibrate([12, 24, 12]); },
+        bet() { this.vibrate(16); },
+        raise() { this.vibrate([18, 28, 22]); },
+        compare() { this.vibrate([25, 35, 35]); },
+        win() { this.vibrate([20, 30, 20, 30, 45]); }
       };
 
       /* =========================================================
@@ -748,6 +954,7 @@
           ante: 10,
           rule235: true,
           autoDeal: false,
+          haptics: true,
           aiStats: {}
         };
         DEFAULT_AI_ROSTER.forEach(ai => {
@@ -919,7 +1126,9 @@
         winnerIds: [],
         aiTimer: null,
         autoDealTimer: null,
-        bubbles: {} // playerId -> { text, ts }
+        bubbles: {}, // playerId -> { text, ts }
+        handId: 0,
+        lastRenderedHumanCardKey: ''
       };
 
       function buildTablePlayers() {
@@ -1057,6 +1266,14 @@
         setTimeout(() => chip.remove(), 520);
       }
 
+      function bumpPot() {
+        const el = document.getElementById('pot-amount');
+        if (!el) return;
+        el.classList.remove('pot-bump');
+        void el.offsetWidth;
+        el.classList.add('pot-bump');
+      }
+
       function setTicker(text) {
         const el = document.getElementById('action-ticker');
         if (el) el.textContent = text;
@@ -1083,6 +1300,8 @@
           }
         });
 
+        state.handId += 1;
+        state.lastRenderedHumanCardKey = '';
         state.ante = persist.ante;
         state.currentUnit = persist.ante;
         state.maxUnit = persist.ante * 20;
@@ -1116,7 +1335,9 @@
 
         syncChipsToPersist();
         Sound.play('deal');
+        Haptics.tap();
         spawnChipAnimation(0, 50);
+        bumpPot();
         setTicker(`新局开始！每人下底注 ${state.ante}，由 ${state.players[state.turnIdx].name} 先行动`);
 
         renderAll();
@@ -1203,6 +1424,7 @@
         player.seen = true;
         player.lastAction = '已看牌';
         Sound.play('flip');
+        if (!player.isAI) Haptics.flip();
         if (player.isAI) {
           triggerSpeech(player.id, 'look');
           setTicker(`${player.name} 看了一眼底牌`);
@@ -1217,6 +1439,7 @@
         player.folded = true;
         player.lastAction = '已弃牌';
         Sound.play('fold');
+        if (!player.isAI) Haptics.tap();
         if (player.isAI) triggerSpeech(player.id, 'fold');
         setTicker(`${player.name} 选择弃牌`);
         renderAll();
@@ -1232,7 +1455,9 @@
         player.lastAction = paid < needed ? `全下 ${paid}` : `${player.seen ? '跟注' : '闷跟'} ${paid}`;
         syncChipsToPersist();
         Sound.play('chip');
+        if (!player.isAI) Haptics.bet();
         spawnChipAnimation(player.isAI ? (Math.random() * 80 - 40) : 0, player.isAI ? -40 : 60);
+        bumpPot();
         if (player.isAI) triggerSpeech(player.id, player.seen ? 'call' : 'blind');
         setTicker(`${player.name} ${player.lastAction}`);
         renderAll();
@@ -1252,7 +1477,9 @@
         player.lastAction = paid < cost ? `全下 ${paid}` : `加注 ${paid}`;
         syncChipsToPersist();
         Sound.play('raise');
+        if (!player.isAI) Haptics.raise();
         spawnChipAnimation(player.isAI ? (Math.random() * 80 - 40) : 0, player.isAI ? -40 : 60);
+        bumpPot();
         if (player.isAI) triggerSpeech(player.id, 'raise');
         setTicker(`${player.name} ${player.lastAction}（单注升至 ${state.currentUnit}）`);
         renderAll();
@@ -1274,6 +1501,8 @@
         state.selectingCompare = false;
         state.raiseOpen = false;
         Sound.play('compare');
+        Haptics.compare();
+        bumpPot();
         if (initiator.isAI) triggerSpeech(initiator.id, 'compare');
         setTicker(`${initiator.name} 发起与 ${target.name} 比牌！`);
         renderAll();
@@ -1432,6 +1661,8 @@
           persist.aiStats[winner.id].handsWon += 1;
           persist.aiStats[winner.id].biggestPot = Math.max(persist.aiStats[winner.id].biggestPot, state.pot);
           triggerSpeech(winner.id, 'win');
+        } else {
+          Haptics.win();
         }
         syncChipsToPersist();
         Sound.play('win');
@@ -1472,6 +1703,7 @@
           }
         });
 
+        if (winners.some(w => !w.isAI)) Haptics.win();
         syncChipsToPersist();
         Sound.play('win');
         const names = winners.map(w => `${w.name}(${evaluateHand(w.cards).name})`).join('、');
@@ -1498,28 +1730,29 @@
 
       function renderMiniCard(card, faceUp) {
         if (!faceUp || !card) {
-          return `<div class="mini-card bg-gradient-to-br from-blue-600 to-blue-900 border border-white/75 shadow-sm flex items-center justify-center"><div class="w-3 h-4 border border-blue-200/40 rounded-[2px]"></div></div>`;
+          return `<div class="mini-card bg-gradient-to-br from-blue-600 to-blue-900 border border-white/75 shadow-sm flex items-center justify-center"><div class="w-2.5 h-3.5 sm:w-3 sm:h-4 border border-blue-200/40 rounded-[2px]"></div></div>`;
         }
         const colorCls = card.red ? 'text-rose-600' : 'text-slate-900';
         return `<div class="mini-card bg-white border border-slate-300 shadow-sm flex flex-col items-center justify-center font-bold ${colorCls}">
           <span class="leading-none">${rankToText(card.rank)}</span>
-          <span class="leading-none text-[9px] sm:text-[11px]">${card.sym}</span>
+          <span class="leading-none text-[8px] sm:text-[11px]">${card.sym}</span>
         </div>`;
       }
 
-      function renderHumanCard(card, flipped) {
+      function renderHumanCard(card, flipped, idx) {
         const colorCls = card && card.red ? 'text-rose-600' : 'text-slate-900';
         const rTxt = card ? rankToText(card.rank) : '';
         const sym = card ? card.sym : '';
+        const delayMs = (idx || 0) * 55;
         return `
-          <div class="card-scene w-[62px] h-[88px] sm:w-[74px] sm:h-[104px]">
-            <div class="card-inner ${flipped ? 'is-flipped' : ''}">
+          <div class="card-scene">
+            <div class="card-inner ${flipped ? 'is-flipped' : ''}" style="transition-delay: ${delayMs}ms;">
               <div class="card-face card-back shadow-lg">
                 <div class="card-back-pattern">
-                  <span class="text-amber-300/80 text-base font-extrabold">金</span>
+                  <span class="text-amber-300/85 text-base font-extrabold">金</span>
                 </div>
               </div>
-              <div class="card-face card-front p-1.5 flex flex-col justify-between ${colorCls}">
+              <div class="card-face card-front p-1 sm:p-1.5 flex flex-col justify-between ${colorCls}">
                 <div class="flex flex-col items-start leading-none">
                   <span class="text-sm sm:text-base font-extrabold">${rTxt}</span>
                   <span class="text-xs sm:text-sm">${sym}</span>
@@ -1553,13 +1786,14 @@
         return slots;
       }
 
-      function renderSeatCard(player) {
+      function renderSeatCard(player, slotNum) {
         if (!player) {
-          return `<div class="w-[86px] sm:w-[110px] h-[72px] rounded-2xl border border-dashed border-emerald-400/20 bg-black/15 flex flex-col items-center justify-center text-[10px] text-emerald-200/35"><span>空位</span></div>`;
+          return `<div class="seat-card h-[68px] sm:h-[76px] rounded-2xl border border-dashed border-emerald-400/20 bg-black/15 flex flex-col items-center justify-center text-[10px] text-emerald-200/35"><span>空位</span></div>`;
         }
 
         const pIdx = state.players.findIndex(x => x.id === player.id);
         const isTurn = state.phase === 'playing' && state.turnIdx === pIdx;
+        const isDealer = state.phase !== 'idle' && state.dealerIdx === pIdx;
         const isWinner = state.winnerIds.includes(player.id);
         const isOut = player.folded || player.lostCompare;
         const isTargetable = state.selectingCompare && !isOut && state.phase === 'playing';
@@ -1582,25 +1816,33 @@
         }
 
         const bubble = state.bubbles[player.id];
-        const showBubble = bubble && (Date.now() - bubble.ts < 3300);
+        const bubbleAge = bubble ? (Date.now() - bubble.ts) : 99999;
+        const showBubble = bubble && bubbleAge < 3200;
+        const bubbleFreshCls = bubbleAge < 350 ? 'bubble-fresh' : '';
+        const bubblePosCls = (slotNum === 1 || slotNum === 2)
+          ? 'left-0'
+          : (slotNum === 4 || slotNum === 5)
+            ? 'right-0'
+            : 'left-1/2 -translate-x-1/2';
 
-        const rankHint = showCardsFaceUp ? `<div class="text-[9px] font-bold text-amber-300 mt-0.5">${evaluateHand(player.cards).name}</div>` : '';
+        const rankHint = showCardsFaceUp ? `<div class="text-center text-[9px] font-bold text-amber-300 mt-0.5 leading-none">${evaluateHand(player.cards).name}</div>` : '';
 
         return `
-          <div data-seat-player-id="${player.id}" class="seat-card relative w-[92px] sm:w-[118px] rounded-2xl p-1.5 bg-slate-950/75 border ${isWinner ? 'border-amber-400' : 'border-white/15'} backdrop-blur-sm transition-all ${isTurn ? 'turn-active' : ''} ${isTargetable ? 'compare-target' : ''} ${isOut ? 'opacity-55' : ''}">
-            ${showBubble ? `<div class="speech-bubble absolute -top-7 left-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-100 text-slate-950 text-[10px] font-bold shadow-lg z-30">${escapeHtml(bubble.text)}</div>` : ''}
-            <div class="flex items-center gap-1.5">
-              <div class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-white/25 shrink-0">
+          <div data-seat-player-id="${player.id}" class="seat-card relative rounded-2xl p-1.5 bg-slate-950/78 border ${isWinner ? 'border-amber-400' : 'border-white/15'} backdrop-blur-sm transition-all ${isTurn ? 'turn-active' : ''} ${isTargetable ? 'compare-target' : ''} ${isOut ? 'opacity-55' : ''}">
+            ${showBubble ? `<div class="speech-bubble ${bubbleFreshCls} absolute -top-6 ${bubblePosCls} truncate px-2 py-0.5 rounded-full bg-amber-100 text-slate-950 text-[10px] font-bold shadow-lg z-30">${escapeHtml(bubble.text)}</div>` : ''}
+            ${isDealer ? `<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center shadow border border-slate-950 z-20">庄</span>` : ''}
+            <div class="flex items-center gap-1 sm:gap-1.5">
+              <div class="relative w-6 h-6 sm:w-8 sm:h-8 rounded-full overflow-hidden border border-white/25 shrink-0">
                 ${player.avatar}
-                <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-slate-950"></span>
+                <span class="absolute bottom-0 right-0 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 border border-slate-950"></span>
               </div>
               <div class="min-w-0 flex-1 leading-tight">
                 <div class="text-[11px] sm:text-xs font-bold text-white truncate">${escapeHtml(player.name)}</div>
-                <div class="text-[10px] text-amber-300 font-semibold tabular-nums">🪙${player.chips}</div>
+                <div class="text-[10px] text-amber-300 font-semibold tabular-nums truncate">🪙${player.chips}</div>
               </div>
             </div>
             <div class="mt-1 flex items-center justify-between gap-1">
-              <span class="text-[9px] px-1.5 py-0.5 rounded ${statusCls} truncate">${statusBadge}</span>
+              <span class="text-[9px] px-1 py-0.5 rounded ${statusCls} truncate shrink-0">${statusBadge}</span>
               <span class="text-[9px] text-slate-300/90 truncate tabular-nums">${escapeHtml(player.lastAction || '')}</span>
             </div>
             ${player.cards.length === 3 ? `
@@ -1609,7 +1851,7 @@
               </div>
               ${rankHint}
             ` : ''}
-            ${isTargetable ? `<div class="mt-1 text-center text-[10px] font-extrabold text-orange-300">点击比牌</div>` : ''}
+            ${isTargetable ? `<div class="mt-1 text-center text-[10px] font-extrabold text-orange-300 leading-none">👆 点击比牌</div>` : ''}
           </div>
         `;
       }
@@ -1633,11 +1875,11 @@
         const slots = getOpponentSeats();
         [1, 2, 3, 4, 5].forEach(slotNum => {
           const el = document.getElementById(`seat-slot-${slotNum}`);
-          if (el) el.innerHTML = renderSeatCard(slots[slotNum]);
+          if (el) el.innerHTML = renderSeatCard(slots[slotNum], slotNum);
         });
 
         // Attach compare target click listeners
-        document.querySelectorAll('.seat-card').forEach(el => {
+        document.querySelectorAll('.seat-card[data-seat-player-id]').forEach(el => {
           el.addEventListener('click', () => {
             if (!state.selectingCompare || state.phase !== 'playing') return;
             const targetId = el.getAttribute('data-seat-player-id');
@@ -1657,9 +1899,11 @@
           document.getElementById('human-chips').textContent = human.chips;
 
           const isHumanTurn = state.phase === 'playing' && state.turnIdx === state.activeHumanIdx && !human.isAI;
+          const isHumanDealer = state.phase !== 'idle' && state.dealerIdx === state.activeHumanIdx;
           const isHumanWinner = state.winnerIds.includes(human.id);
           const pill = document.getElementById('human-seat-pill');
           pill.classList.toggle('turn-active', isHumanTurn);
+          document.getElementById('human-dealer-tag').classList.toggle('hidden', !isHumanDealer);
 
           const stBadge = document.getElementById('human-status-badge');
           if (isHumanWinner) {
@@ -1685,12 +1929,25 @@
           const refillBtn = document.getElementById('btn-refill');
           refillBtn.classList.toggle('hidden', human.chips >= 200 || state.phase === 'playing');
 
-          // Human cards
+          // Human cards (update in-place to preserve smooth 3D flip animation!)
           const cardsWrap = document.getElementById('human-cards-wrap');
           const badge = document.getElementById('human-hand-badge');
+          const lookHint = document.getElementById('human-look-hint');
+
           if (human.cards.length === 3) {
             const flipped = human.seen || state.phase === 'showdown';
-            cardsWrap.innerHTML = human.cards.map(c => renderHumanCard(c, flipped)).join('');
+            const cardKey = `${state.handId}_${human.id}_${human.cards.map(c => c.suit + c.rank).join('')}`;
+            if (state.lastRenderedHumanCardKey !== cardKey) {
+              cardsWrap.innerHTML = human.cards.map((c, idx) => renderHumanCard(c, flipped, idx)).join('');
+              state.lastRenderedHumanCardKey = cardKey;
+            } else {
+              const inners = cardsWrap.querySelectorAll('.card-inner');
+              inners.forEach(inner => inner.classList.toggle('is-flipped', flipped));
+            }
+
+            const showLookHint = state.phase === 'playing' && !flipped && !human.folded && !human.lostCompare;
+            lookHint.classList.toggle('hidden', !showLookHint);
+
             if (flipped) {
               const ev = evaluateHand(human.cards);
               badge.textContent = `${ev.name} · ${human.cards.map(c => c.sym + rankToText(c.rank)).join(' ')}`;
@@ -1699,8 +1956,13 @@
               badge.classList.add('hidden');
             }
           } else {
-            cardsWrap.innerHTML = [0, 1, 2].map(() => renderHumanCard(null, false)).join('');
+            const emptyKey = `empty_${human.id}`;
+            if (state.lastRenderedHumanCardKey !== emptyKey) {
+              cardsWrap.innerHTML = [0, 1, 2].map((_, idx) => renderHumanCard(null, false, idx)).join('');
+              state.lastRenderedHumanCardKey = emptyKey;
+            }
             badge.classList.add('hidden');
+            lookHint.classList.add('hidden');
           }
         }
 
@@ -1710,32 +1972,59 @@
         // Action Dock Bars
         const barIdle = document.getElementById('bar-idle');
         const barPlaying = document.getElementById('bar-playing');
+        const turnStatusBar = document.getElementById('turn-status-bar');
+        const turnStatusText = document.getElementById('turn-status-text');
         const isPlaying = state.phase === 'playing' || state.phase === 'comparing';
         barIdle.classList.toggle('hidden', isPlaying);
         barPlaying.classList.toggle('hidden', !isPlaying);
 
         document.getElementById('btn-deal-text').textContent = state.phase === 'showdown' ? '再来一局' : '开始发牌';
         document.getElementById('auto-deal-state').textContent = persist.autoDeal ? '开' : '关';
-        document.getElementById('auto-deal-state').className = persist.autoDeal ? 'text-[10px] text-emerald-400 font-bold' : 'text-[10px] text-slate-400';
+        document.getElementById('auto-deal-state').className = persist.autoDeal ? 'text-[10px] text-emerald-400 font-bold mt-0.5' : 'text-[10px] text-slate-400 mt-0.5';
 
         if (isPlaying && human) {
           const isMyTurn = state.phase === 'playing' && state.turnIdx === state.activeHumanIdx && !human.folded && !human.lostCompare;
+          const currentActor = state.players[state.turnIdx];
           const activeCount = getActivePlayers().length;
           const callCost = getCallCost(human);
           const canCompare = isMyTurn && state.round >= 2 && activeCount >= 2;
           const canRaise = isMyTurn && state.currentUnit < state.maxUnit && human.chips > callCost;
 
+          if (!isMyTurn) {
+            turnStatusBar.classList.remove('hidden');
+            if (state.phase === 'comparing') {
+              turnStatusText.textContent = '牌面比拼中…';
+            } else if (human.folded || human.lostCompare) {
+              turnStatusText.textContent = currentActor ? `本局已观战 · ${currentActor.name} 行动中` : '等待本局结算…';
+            } else {
+              turnStatusText.textContent = currentActor ? `${currentActor.name} 思考中…` : '等待对手行动…';
+            }
+          } else {
+            turnStatusBar.classList.add('hidden');
+          }
+
           document.getElementById('btn-fold').disabled = !isMyTurn;
           document.getElementById('btn-look').disabled = human.seen || human.folded || human.lostCompare || state.phase !== 'playing';
           document.getElementById('btn-look-sub').textContent = human.seen ? '已看' : '翻倍注';
-          document.getElementById('btn-call').disabled = !isMyTurn;
-          document.getElementById('btn-call-cost').textContent = human.chips < callCost ? `全下 ${human.chips}` : `${callCost}`;
-          document.getElementById('btn-raise').disabled = !canRaise;
-          document.getElementById('btn-compare').disabled = !canCompare;
+
+          const callBtn = document.getElementById('btn-call');
+          callBtn.disabled = !isMyTurn;
+          document.getElementById('btn-call-label').textContent = human.chips < callCost ? '全下' : (human.seen ? '跟注' : '闷跟');
+          document.getElementById('btn-call-cost').textContent = human.chips < callCost ? `${human.chips}` : `${callCost}`;
+
+          const raiseBtn = document.getElementById('btn-raise');
+          raiseBtn.disabled = !canRaise;
+          raiseBtn.classList.toggle('ring-2', state.raiseOpen && canRaise);
+          raiseBtn.classList.toggle('ring-amber-200', state.raiseOpen && canRaise);
+
+          const compareBtn = document.getElementById('btn-compare');
+          compareBtn.disabled = !canCompare;
+          document.getElementById('btn-compare-label').textContent = state.selectingCompare ? '取消比牌' : '比牌';
           document.getElementById('btn-compare-cost').textContent = state.round < 2 ? '第2轮起' : `${Math.min(human.chips, callCost)}`;
 
           renderRaisePopover(human, canRaise);
         } else {
+          turnStatusBar.classList.add('hidden');
           document.getElementById('raise-popover').classList.add('hidden');
         }
       }
@@ -1762,9 +2051,9 @@
           const pay = Math.min(human.chips, c.unit * mult);
           const disabled = c.unit <= state.currentUnit;
           return `
-            <button data-raise-unit="${c.unit}" type="button" ${disabled ? 'disabled' : ''} class="raise-choice tap-btn py-2 px-1 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-amber-400/35 text-center disabled:opacity-30">
+            <button data-raise-unit="${c.unit}" type="button" ${disabled ? 'disabled' : ''} class="raise-choice tap-btn py-2.5 px-1 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-amber-400/35 text-center disabled:opacity-30">
               <div class="text-xs font-extrabold">${c.label}</div>
-              <div class="text-[10px] opacity-80 tabular-nums">付 ${pay}</div>
+              <div class="text-[11px] opacity-85 tabular-nums mt-0.5">付 ${pay}</div>
             </button>
           `;
         }).join('');
@@ -1817,14 +2106,31 @@
 
       // Draft settings for Room modal
       let roomDraft = null;
+      let resetArmed = false;
+      let resetArmedTimer = null;
+
+      function disarmResetButton() {
+        resetArmed = false;
+        if (resetArmedTimer) {
+          clearTimeout(resetArmedTimer);
+          resetArmedTimer = null;
+        }
+        const btn = document.getElementById('btn-reset-data');
+        if (btn) {
+          btn.textContent = '重置数据';
+          btn.className = 'tap-btn px-3 py-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-xs font-semibold text-rose-200 shrink-0';
+        }
+      }
 
       function openRoomModal() {
+        disarmResetButton();
         roomDraft = {
           mode: persist.mode,
           humanCount: persist.humanCount,
           humanNames: [...persist.humanNames],
           ante: persist.ante,
           rule235: persist.rule235,
+          haptics: persist.haptics !== false,
           seatedMap: {}
         };
         DEFAULT_AI_ROSTER.forEach(ai => {
@@ -1843,13 +2149,13 @@
         document.getElementById('pass-count-wrap').classList.toggle('hidden', roomDraft.mode !== 'pass');
         document.querySelectorAll('.human-count-btn').forEach(btn => {
           const c = Number(btn.getAttribute('data-human-count'));
-          btn.className = `human-count-btn px-2.5 py-1 rounded text-xs font-bold ${roomDraft.humanCount === c ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
+          btn.className = `human-count-btn px-2.5 py-1 rounded-lg text-xs font-bold ${roomDraft.humanCount === c ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
         });
 
         const hCount = roomDraft.mode === 'pass' ? roomDraft.humanCount : 1;
         const namesBox = document.getElementById('human-names-inputs');
         namesBox.innerHTML = Array.from({ length: hCount }).map((_, i) => `
-          <input data-hname-idx="${i}" type="text" maxlength="10" value="${escapeHtml(roomDraft.humanNames[i] || `玩家${i + 1}`)}" class="hname-input w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400" placeholder="输入昵称" />
+          <input data-hname-idx="${i}" type="text" maxlength="10" value="${escapeHtml(roomDraft.humanNames[i] || `玩家${i + 1}`)}" class="hname-input w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-base sm:text-sm text-white focus:outline-none focus:border-emerald-400" placeholder="输入昵称" />
         `).join('');
         namesBox.querySelectorAll('.hname-input').forEach(inp => {
           inp.addEventListener('input', () => {
@@ -1862,7 +2168,7 @@
         aiBox.innerHTML = DEFAULT_AI_ROSTER.map(ai => {
           const on = roomDraft.seatedMap[ai.id];
           return `
-            <button data-toggle-ai="${ai.id}" type="button" class="ai-toggle-btn tap-btn w-full px-3 py-2 rounded-xl border flex items-center justify-between ${on ? 'bg-slate-800 border-emerald-500/50' : 'bg-slate-900 border-slate-800 opacity-60'}">
+            <button data-toggle-ai="${ai.id}" type="button" class="ai-toggle-btn tap-btn w-full px-3 py-2.5 rounded-xl border flex items-center justify-between ${on ? 'bg-slate-800 border-emerald-500/50' : 'bg-slate-900 border-slate-800 opacity-60'}">
               <div class="flex items-center gap-2">
                 <div class="w-6 h-6 rounded-full overflow-hidden">${ai.avatar}</div>
                 <span class="text-xs font-bold text-white">${ai.name}</span>
@@ -1876,23 +2182,34 @@
           btn.addEventListener('click', () => {
             const id = btn.getAttribute('data-toggle-ai');
             roomDraft.seatedMap[id] = !roomDraft.seatedMap[id];
+            Haptics.tap();
             renderRoomModalUI();
           });
         });
 
         document.querySelectorAll('.ante-btn').forEach(btn => {
           const v = Number(btn.getAttribute('data-ante'));
-          btn.className = `ante-btn py-1.5 rounded-lg text-xs font-bold border ${roomDraft.ante === v ? 'bg-amber-400 border-amber-300 text-slate-950' : 'bg-slate-800 border-slate-700 text-slate-300'}`;
+          btn.className = `ante-btn py-2 rounded-lg text-xs font-bold border ${roomDraft.ante === v ? 'bg-amber-400 border-amber-300 text-slate-950' : 'bg-slate-800 border-slate-700 text-slate-300'}`;
         });
 
         const t235 = document.getElementById('toggle-235');
-        t235.className = `tap-btn w-full py-1.5 px-2.5 rounded-lg text-xs font-bold border flex items-center justify-between ${roomDraft.rule235 ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-400'}`;
+        t235.className = `tap-btn w-full py-2 px-2.5 rounded-lg text-xs font-bold border flex items-center justify-between ${roomDraft.rule235 ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-400'}`;
         document.getElementById('toggle-235-label').textContent = roomDraft.rule235 ? '开启' : '关闭';
+
+        const tHaptics = document.getElementById('toggle-haptics');
+        tHaptics.className = `tap-btn px-3 py-1.5 rounded-lg text-xs font-bold border ${roomDraft.haptics ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-slate-800 border-slate-700 text-slate-400'}`;
+        tHaptics.textContent = roomDraft.haptics ? '开启' : '关闭';
       }
 
       function openHandoffCurtain(playerName) {
         document.getElementById('handoff-title').textContent = `请将手机交给 ${playerName}`;
         document.getElementById('handoff-overlay').classList.remove('hidden');
+      }
+
+      function closeModalById(id) {
+        const modal = document.getElementById(id);
+        if (modal) modal.classList.add('hidden');
+        if (id === 'modal-room') disarmResetButton();
       }
 
       /* =========================================================
@@ -1902,50 +2219,128 @@
         document.getElementById('btn-sound').addEventListener('click', () => {
           Sound.muted = !Sound.muted;
           document.getElementById('sound-icon').textContent = Sound.muted ? '🔇' : '🔊';
+          Haptics.tap();
           showToast(Sound.muted ? '已静音' : '音效已开启');
         });
 
         document.getElementById('btn-roster').addEventListener('click', () => {
+          Haptics.tap();
           renderRosterModal();
           document.getElementById('modal-roster').classList.remove('hidden');
         });
 
-        document.getElementById('btn-room').addEventListener('click', openRoomModal);
+        document.getElementById('btn-room').addEventListener('click', () => {
+          Haptics.tap();
+          openRoomModal();
+        });
 
         document.getElementById('btn-rules').addEventListener('click', () => {
+          Haptics.tap();
           document.getElementById('modal-rules').classList.remove('hidden');
         });
 
         document.querySelectorAll('[data-close-modal]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const id = btn.getAttribute('data-close-modal');
-            document.getElementById(id).classList.add('hidden');
+            closeModalById(btn.getAttribute('data-close-modal'));
           });
+        });
+
+        // Tap outside modal sheet backdrop to dismiss
+        document.querySelectorAll('[data-modal-backdrop]').forEach(backdrop => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) {
+              closeModalById(backdrop.getAttribute('data-modal-backdrop'));
+            }
+          });
+        });
+
+        // Mobile swipe-down-to-close gesture on sheet headers & grab handles
+        document.querySelectorAll('[data-sheet-handle]').forEach(handle => {
+          let startY = 0;
+          let deltaY = 0;
+          const modalId = handle.getAttribute('data-sheet-handle');
+          const modalEl = document.getElementById(modalId);
+          const panelEl = modalEl ? modalEl.querySelector('.sheet-panel') : null;
+
+          handle.addEventListener('touchstart', (e) => {
+            if (!e.touches.length || !panelEl) return;
+            startY = e.touches[0].clientY;
+            deltaY = 0;
+            panelEl.style.transition = 'none';
+          }, { passive: true });
+
+          handle.addEventListener('touchmove', (e) => {
+            if (!e.touches.length || !panelEl) return;
+            deltaY = Math.max(0, e.touches[0].clientY - startY);
+            if (deltaY > 0) {
+              panelEl.style.transform = `translateY(${deltaY}px)`;
+            }
+          }, { passive: true });
+
+          handle.addEventListener('touchend', () => {
+            if (!panelEl) return;
+            panelEl.style.transition = 'transform 0.2s ease';
+            if (deltaY > 75) {
+              panelEl.style.transform = '';
+              closeModalById(modalId);
+            } else {
+              panelEl.style.transform = '';
+            }
+            deltaY = 0;
+          });
+        });
+
+        // Close raise popover when tapping close button or outside
+        document.getElementById('btn-close-raise').addEventListener('click', () => {
+          state.raiseOpen = false;
+          renderAll();
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!state.raiseOpen) return;
+          const pop = document.getElementById('raise-popover');
+          const btnRaise = document.getElementById('btn-raise');
+          if (pop && !pop.contains(e.target) && btnRaise && !btnRaise.contains(e.target)) {
+            state.raiseOpen = false;
+            renderAll();
+          }
         });
 
         // Room modal controls
         document.getElementById('mode-solo').addEventListener('click', () => {
           roomDraft.mode = 'solo';
+          Haptics.tap();
           renderRoomModalUI();
         });
         document.getElementById('mode-pass').addEventListener('click', () => {
           roomDraft.mode = 'pass';
+          Haptics.tap();
           renderRoomModalUI();
         });
         document.querySelectorAll('.human-count-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             roomDraft.humanCount = Number(btn.getAttribute('data-human-count'));
+            Haptics.tap();
             renderRoomModalUI();
           });
         });
         document.querySelectorAll('.ante-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             roomDraft.ante = Number(btn.getAttribute('data-ante'));
+            Haptics.tap();
             renderRoomModalUI();
           });
         });
         document.getElementById('toggle-235').addEventListener('click', () => {
           roomDraft.rule235 = !roomDraft.rule235;
+          Haptics.tap();
+          renderRoomModalUI();
+        });
+        document.getElementById('toggle-haptics').addEventListener('click', () => {
+          roomDraft.haptics = !roomDraft.haptics;
+          if (roomDraft.haptics && typeof navigator.vibrate === 'function') {
+            try { navigator.vibrate(12); } catch (e) {}
+          }
           renderRoomModalUI();
         });
 
@@ -1961,11 +2356,13 @@
           persist.humanNames = roomDraft.humanNames.map((n, i) => (n || '').trim() || (i === 0 ? '我' : `玩家${i + 1}`));
           persist.ante = roomDraft.ante;
           persist.rule235 = roomDraft.rule235;
+          persist.haptics = roomDraft.haptics;
           DEFAULT_AI_ROSTER.forEach(ai => {
             persist.aiStats[ai.id].seated = !!roomDraft.seatedMap[ai.id];
           });
           savePersistedData(persist);
-          document.getElementById('modal-room').classList.add('hidden');
+          Haptics.tap();
+          closeModalById('modal-room');
           if (state.phase !== 'playing') {
             buildTablePlayers();
             renderAll();
@@ -1973,14 +2370,26 @@
           showToast('房间配置已保存');
         });
 
+        // Two-step confirmation for mobile safety against accidental taps
         document.getElementById('btn-reset-data').addEventListener('click', () => {
+          const btn = document.getElementById('btn-reset-data');
+          if (!resetArmed) {
+            resetArmed = true;
+            Haptics.tap();
+            btn.textContent = '再点确认重置';
+            btn.className = 'tap-btn px-3 py-2.5 rounded-xl bg-rose-600 border border-rose-300 text-xs font-extrabold text-white shrink-0';
+            resetArmedTimer = setTimeout(disarmResetButton, 3500);
+            return;
+          }
+          disarmResetButton();
           try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
           persist = loadPersistedData();
-          document.getElementById('modal-room').classList.add('hidden');
+          closeModalById('modal-room');
           clearTimers();
           state.phase = 'idle';
           state.pot = 0;
           state.winnerIds = [];
+          state.lastRenderedHumanCardKey = '';
           buildTablePlayers();
           setTicker('所有筹码与常驻AI战绩已重置');
           renderAll();
@@ -1989,6 +2398,7 @@
 
         // Handoff button
         document.getElementById('btn-handoff-ready').addEventListener('click', () => {
+          Haptics.tap();
           document.getElementById('handoff-overlay').classList.add('hidden');
           renderAll();
         });
@@ -1998,6 +2408,7 @@
         document.getElementById('btn-toggle-auto').addEventListener('click', () => {
           persist.autoDeal = !persist.autoDeal;
           savePersistedData(persist);
+          Haptics.tap();
           renderAll();
           showToast(persist.autoDeal ? '已开启自动开局' : '已关闭自动开局');
         });
@@ -2009,6 +2420,7 @@
             human.chips += 2000;
             syncChipsToPersist();
             Sound.play('chip');
+            Haptics.bet();
             renderAll();
             showToast('已领取 2000 筹码！');
           }
@@ -2051,6 +2463,7 @@
         document.getElementById('btn-raise').addEventListener('click', () => {
           state.selectingCompare = false;
           state.raiseOpen = !state.raiseOpen;
+          Haptics.tap();
           renderAll();
         });
 
@@ -2063,12 +2476,14 @@
             performCompare(human, targets[0]);
           } else if (targets.length > 1) {
             state.selectingCompare = !state.selectingCompare;
+            Haptics.tap();
             renderAll();
           }
         });
 
         document.getElementById('btn-cancel-compare').addEventListener('click', () => {
           state.selectingCompare = false;
+          Haptics.tap();
           renderAll();
         });
       }
