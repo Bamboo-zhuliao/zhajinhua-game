@@ -4,12 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       server_url:
-        description: 'Default backend server URL baked into APK (e.g. https://your-app.onrender.com or http://172.20.10.14:3100)'
+        description: 'Default backend server URL baked into APK (e.g. https://zhajinhua-game.onrender.com)'
         required: false
-        default: ''
+        default: 'https://zhajinhua-game.onrender.com'
   push:
     tags:
       - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -38,7 +41,7 @@ jobs:
 
       - name: Build game-core and client web bundle
         env:
-          VITE_API_BASE: ${{ github.event.inputs.server_url }}
+          VITE_API_BASE: ${{ github.event.inputs.server_url || 'https://zhajinhua-game.onrender.com' }}
         run: |
           pnpm --filter @zhajinhua/game-core build
           pnpm --filter @zhajinhua/client build
@@ -46,24 +49,44 @@ jobs:
       - name: Initialize Capacitor Android project & build debug APK
         working-directory: apps/client
         run: |
-          npm install --no-save @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0
-          npx cap add android
-          python3 -c "
-          import pathlib
-          manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
-          txt = manifest.read_text()
-          if 'usesCleartextTraffic' not in txt:
-              txt = txt.replace('<application', '<application android:usesCleartextTraffic=\"true\"', 1)
-              manifest.write_text(txt)
-          "
-          npx cap sync android
+          pnpm add --ignore-scripts @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0
+          pnpm exec cap add android
+          python3 -c "import pathlib; p=pathlib.Path('android/app/src/main/AndroidManifest.xml'); t=p.read_text(); p.write_text(t.replace('<application', '<application android:usesCleartextTraffic=\"true\"', 1)) if 'usesCleartextTraffic' not in t else None"
+          if command -v convert >/dev/null 2>&1 && [ -f public/assets/app-icon.png ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            convert public/assets/app-icon.png -resize 48x48 android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+            convert public/assets/app-icon.png -resize 48x48 android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+            convert public/assets/app-icon.png -resize 72x72 android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+            convert public/assets/app-icon.png -resize 72x72 android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+            convert public/assets/app-icon.png -resize 96x96 android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+            convert public/assets/app-icon.png -resize 96x96 android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+            convert public/assets/app-icon.png -resize 144x144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+            convert public/assets/app-icon.png -resize 144x144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+            convert public/assets/app-icon.png -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            convert public/assets/app-icon.png -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          fi
+          pnpm exec cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          cd ..
+          mkdir -p dist-apk
+          APK_NAME="zhajinhua-${GITHUB_REF_NAME:-debug}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist-apk/${APK_NAME}"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zhajinhua-android-debug-apk
-          path: apps/client/android/app/build/outputs/apk/debug/app-debug.apk
+          name: zhajinhua-android-apk
+          path: apps/client/dist-apk/*.apk
           retention-days: 30
+
+      - name: Publish GitHub Release with APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "黄金三张 Android ${GITHUB_REF_NAME}"
+          body: |
+            默认内置后端服务：`https://zhajinhua-game.onrender.com`
+            （安装后也可在登录页底部「⚙ 服务器地址」随时切换为其他云端或局域网地址）
+          files: apps/client/dist-apk/*.apk
