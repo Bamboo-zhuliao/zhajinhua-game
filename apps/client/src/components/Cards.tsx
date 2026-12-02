@@ -20,9 +20,7 @@ export const MiniCards: React.FC<{
       {items.map((card, idx) => {
         if (!card) {
           return (
-            <div key={idx} className="mini-card mini-card-back">
-              <div className="mini-card-back-inner" />
-            </div>
+            <div key={idx} className="mini-card mini-card-back" />
           );
         }
         const suit = SUIT_INFO[card.suit];
@@ -74,11 +72,7 @@ export const HumanCards: React.FC<{
                 className={`card-inner ${flipped ? 'is-flipped' : ''}`}
                 style={{ transitionDelay: `${idx * 55}ms` }}
               >
-                <div className="card-face card-back">
-                  <div className="card-back-pattern">
-                    <span className="card-back-glyph">金</span>
-                  </div>
-                </div>
+                <div className="card-face card-back" />
                 <div
                   className={`card-face card-front ${
                     suit?.red ? 'card-red' : 'card-black'

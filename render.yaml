@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: zhajinhua-game
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: '3100'
+      - key: HOST
+        value: '0.0.0.0'
+      - key: DB_PATH
+        value: '/app/data/zhajinhua.db'
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: 'admin'
+      - key: ADMIN_PASSWORD
+        generateValue: true
+    disk:
+      name: zhajinhua-sqlite-data
+      mountPath: /app/data
+      sizeGB: 1

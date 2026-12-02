@@ -20,5 +20,9 @@ export function applySkinLoadout(
     root.style.setProperty('--card-back-start', cardBack.assetManifest.gradientStart ?? '#1d4ed8');
     root.style.setProperty('--card-back-end', cardBack.assetManifest.gradientEnd ?? '#1e3a8a');
     root.style.setProperty('--card-accent', cardBack.assetManifest.accent ?? '#f5c85b');
+    root.style.setProperty(
+      '--card-back-image',
+      cardBack.id === 'back_royal_blue' ? 'url(/assets/card-back-royal.png)' : 'none',
+    );
   }
 }

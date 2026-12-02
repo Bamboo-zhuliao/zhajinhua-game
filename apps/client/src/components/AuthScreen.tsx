@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { AuthResponse, api } from '../services/api';
+import {
+  AuthResponse,
+  api,
+  getApiBase,
+  getCustomServerUrl,
+  setCustomServerUrl,
+} from '../services/api';
 
 interface AuthScreenProps {
   onSuccess: (res: AuthResponse) => void;
@@ -12,6 +18,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onToast }) =>
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showServerCfg, setShowServerCfg] = useState(false);
+  const [serverUrl, setServerUrl] = useState(() => getCustomServerUrl());
+  const [iconError, setIconError] = useState(false);
+
+  const handleSaveServerUrl = () => {
+    setCustomServerUrl(serverUrl);
+    onToast(serverUrl.trim() ? `已切换服务器：${serverUrl.trim()}` : '已恢复默认同源服务器');
+    setShowServerCfg(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,10 +53,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onToast }) =>
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <div className="brand-emblem">金</div>
+          <div className="brand-emblem">
+            {!iconError ? (
+              <img
+                src="/assets/app-icon.png"
+                alt="黄金三张"
+                className="brand-icon-img"
+                onError={() => setIconError(true)}
+              />
+            ) : (
+              '金'
+            )}
+          </div>
           <div>
             <h1 className="brand-title">黄金三张 · 联机版</h1>
-            <p className="brand-sub">PC Web / 手机 H5 跨端同桌实时博弈</p>
+            <p className="brand-sub">PC Web / 手机 H5 / Android 跨端同桌实时博弈</p>
           </div>
         </div>
 
@@ -128,6 +154,44 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onToast }) =>
 
         <div className="auth-footer-note">
           纯虚拟筹码休闲娱乐，内置 5 位常驻 AI 牌友与实时好友约局
+        </div>
+
+        <div className="server-cfg-bar">
+          <button
+            type="button"
+            className="server-cfg-toggle"
+            onClick={() => setShowServerCfg((v) => !v)}
+          >
+            ⚙ 服务器地址{getApiBase() ? `（${getApiBase()}）` : '（默认同源）'}
+          </button>
+          {showServerCfg && (
+            <div className="server-cfg-panel">
+              <input
+                type="url"
+                placeholder="例如 http://172.20.10.14:3100 或 https://your-domain"
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                className="text-input"
+              />
+              <div className="server-cfg-actions">
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => {
+                    setServerUrl('');
+                    setCustomServerUrl('');
+                    onToast('已恢复默认地址');
+                    setShowServerCfg(false);
+                  }}
+                >
+                  恢复默认
+                </button>
+                <button type="button" className="secondary-cta" onClick={handleSaveServerUrl}>
+                  保存地址
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

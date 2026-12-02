@@ -7,6 +7,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "dev:server": "pnpm --filter @zhajinhua/server dev",
-    "dev:client": "pnpm --filter @zhajinhua/client dev"
+    "dev:client": "pnpm --filter @zhajinhua/client dev",
+    "dev:admin": "pnpm --filter @zhajinhua/admin dev",
+    "start:prod": "pnpm build && node apps/server/dist/index.js"
   }
 }

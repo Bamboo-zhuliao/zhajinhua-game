@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PlayerAction,
   PublicPlayerState,
@@ -67,11 +67,30 @@ export const TableView: React.FC<TableViewProps> = ({
   const [raiseOpen, setRaiseOpen] = useState(false);
   const [muted, setMuted] = useState(soundFx.muted);
   const [nowTs, setNowTs] = useState(() => Date.now());
+  const [potBumpKey, setPotBumpKey] = useState(0);
+  const [flyingChips, setFlyingChips] = useState<Array<{ id: number; x: number; y: number }>>([]);
+  const prevPotRef = useRef<number>(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowTs(Date.now()), 250);
     return () => window.clearInterval(timer);
   }, []);
+
+  // Trigger flying chip & pot bounce whenever pot increases
+  useEffect(() => {
+    const pot = tableState?.pot ?? 0;
+    if (pot > prevPotRef.current) {
+      setPotBumpKey((k) => k + 1);
+      const chipId = Date.now() + Math.random();
+      const fromX = Math.round((Math.random() - 0.5) * 90);
+      const fromY = Math.random() > 0.4 ? -52 : 56;
+      setFlyingChips((prev) => [...prev.slice(-4), { id: chipId, x: fromX, y: fromY }]);
+      window.setTimeout(() => {
+        setFlyingChips((prev) => prev.filter((c) => c.id !== chipId));
+      }, 500);
+    }
+    prevPotRef.current = pot;
+  }, [tableState?.pot]);
 
   // Reset UI overlays when turn changes or phase ends
   useEffect(() => {
@@ -364,7 +383,9 @@ export const TableView: React.FC<TableViewProps> = ({
               </div>
               <div className="pot-amount-row">
                 <span className="pot-label">底池</span>
-                <span className="pot-value">{tableState?.pot ?? 0}</span>
+                <span key={potBumpKey} className={`pot-value ${potBumpKey > 0 ? 'pot-bump' : ''}`}>
+                  {tableState?.pot ?? 0}
+                </span>
               </div>
               <div className="pot-unit-pill">
                 底注 {tableState?.rules.ante ?? 10} · 闷{' '}
@@ -372,6 +393,31 @@ export const TableView: React.FC<TableViewProps> = ({
                 {(tableState?.currentUnit ?? 10) * 2}
               </div>
               <div className="pot-ticker">{ticker}</div>
+              {phase === 'showdown' && (tableState?.winnerIds.length ?? 0) > 0 && (
+                <div className="win-celebration-pill">
+                  🎉{' '}
+                  {tableState!.winnerIds
+                    .map((id) => tableState!.players.find((p) => p.id === id)?.name ?? id)
+                    .join('、')}{' '}
+                  赢下 {tableState!.pot} 筹码
+                </div>
+              )}
+              <div className="chip-flight-layer" aria-hidden="true">
+                {flyingChips.map((chip) => (
+                  <div
+                    key={chip.id}
+                    className="flying-chip"
+                    style={
+                      {
+                        '--from-x': `${chip.x}px`,
+                        '--from-y': `${chip.y}px`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    ¥
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="seat-slot slot-right">{renderSeat(5)}</div>

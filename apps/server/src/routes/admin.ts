@@ -137,6 +137,9 @@ export function registerAdminRoutes(
     db.raw
       .prepare('UPDATE users SET banned = ?, ban_reason = ? WHERE id = ?')
       .run(parsed.data.banned ? 1 : 0, parsed.data.banned ? (parsed.data.reason ?? '违规封禁') : null, id);
+    if (parsed.data.banned) {
+      rooms.leaveCurrentRoom(id);
+    }
     return { ok: true };
   });
 
@@ -299,5 +302,137 @@ export function registerAdminRoutes(
       .prepare('INSERT INTO announcements (id, title, content, active, created_at) VALUES (?, ?, ?, ?, ?)')
       .run(id, parsed.data.title, parsed.data.content, (parsed.data.active ?? true) ? 1 : 0, Date.now());
     return { id };
+  });
+
+  app.patch('/api/admin/announcements/:id', async (req, reply) => {
+    const admin = requireAdminUser(req, reply, auth);
+    if (!admin) return;
+    const { id } = req.params as { id: string };
+    const existing = normalizeRow<{ title: string; content: string; active: number }>(
+      db.raw.prepare('SELECT title, content, active FROM announcements WHERE id = ?').get(id),
+    );
+    if (!existing) {
+      return reply.code(404).send({ error: 'ANNOUNCEMENT_NOT_FOUND', message: '公告不存在' });
+    }
+    const schema = z.object({
+      title: z.string().min(1).max(60).optional(),
+      content: z.string().min(1).max(500).optional(),
+      active: z.boolean().optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'VALIDATION_ERROR', message: '公告参数错误' });
+    }
+    db.raw
+      .prepare('UPDATE announcements SET title = ?, content = ?, active = ? WHERE id = ?')
+      .run(
+        parsed.data.title ?? existing.title,
+        parsed.data.content ?? existing.content,
+        parsed.data.active !== undefined ? (parsed.data.active ? 1 : 0) : existing.active,
+        id,
+      );
+    return { ok: true };
+  });
+
+  app.delete('/api/admin/announcements/:id', async (req, reply) => {
+    const admin = requireAdminUser(req, reply, auth);
+    if (!admin) return;
+    const { id } = req.params as { id: string };
+    db.raw.prepare('DELETE FROM announcements WHERE id = ?').run(id);
+    return { ok: true };
+  });
+
+  app.get('/api/admin/hands', async (req, reply) => {
+    const admin = requireAdminUser(req, reply, auth);
+    if (!admin) return;
+    const limit = Math.min(100, Math.max(1, Number((req.query as { limit?: string }).limit ?? 50)));
+    const hands = normalizeRows<Record<string, unknown>>(
+      db.raw
+        .prepare('SELECT * FROM hand_records ORDER BY ended_at DESC LIMIT ?')
+        .all(limit),
+    );
+    return { hands };
+  });
+
+  app.get('/api/admin/skins', async (req, reply) => {
+    const admin = requireAdminUser(req, reply, auth);
+    if (!admin) return;
+    const rows = normalizeRows<{
+      id: string;
+      slot: string;
+      name: string;
+      description: string;
+      rarity: string;
+      price_currency: string;
+      price_amount: number;
+      is_default: number;
+      enabled: number;
+      asset_manifest_json: string;
+    }>(db.raw.prepare('SELECT * FROM skins_catalog ORDER BY is_default DESC, slot ASC, id ASC').all());
+    return {
+      skins: rows.map((r) => ({
+        id: r.id,
+        slot: r.slot,
+        name: r.name,
+        description: r.description,
+        rarity: r.rarity,
+        priceCurrency: r.price_currency,
+        priceAmount: r.price_amount,
+        isDefault: r.is_default === 1,
+        enabled: r.enabled === 1,
+        assetManifest: JSON.parse(r.asset_manifest_json) as Record<string, string>,
+      })),
+    };
+  });
+
+  app.patch('/api/admin/skins/:id', async (req, reply) => {
+    const admin = requireAdminUser(req, reply, auth);
+    if (!admin) return;
+    const { id } = req.params as { id: string };
+    const existing = normalizeRow<{ enabled: number; price_amount: number }>(
+      db.raw.prepare('SELECT enabled, price_amount FROM skins_catalog WHERE id = ?').get(id),
+    );
+    if (!existing) {
+      return reply.code(404).send({ error: 'SKIN_NOT_FOUND', message: '皮肤不存在' });
+    }
+    const schema = z.object({
+      enabled: z.boolean().optional(),
+      priceAmount: z.number().int().min(0).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'VALIDATION_ERROR', message: '皮肤参数错误' });
+    }
+    db.raw
+      .prepare('UPDATE skins_catalog SET enabled = ?, price_amount = ? WHERE id = ?')
+      .run(
+        parsed.data.enabled !== undefined ? (parsed.data.enabled ? 1 : 0) : existing.enabled,
+        parsed.data.priceAmount ?? existing.price_amount,
+        id,
+      );
+    return { ok: true };
+  });
+
+  app.post('/api/admin/users/:id/grant-skin', async (req, reply) => {
+    const admin = requireAdminUser(req, reply, auth);
+    if (!admin) return;
+    const { id } = req.params as { id: string };
+    const target = auth.getUserById(id);
+    if (!target) {
+      return reply.code(404).send({ error: 'USER_NOT_FOUND', message: '用户不存在' });
+    }
+    const schema = z.object({ skinId: z.string().min(1) });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'VALIDATION_ERROR', message: '缺少皮肤ID' });
+    }
+    const skin = db.raw.prepare('SELECT id FROM skins_catalog WHERE id = ?').get(parsed.data.skinId);
+    if (!skin) {
+      return reply.code(404).send({ error: 'SKIN_NOT_FOUND', message: '皮肤不存在' });
+    }
+    db.raw
+      .prepare('INSERT OR IGNORE INTO user_inventory (user_id, skin_id, acquired_at) VALUES (?, ?, ?)')
+      .run(id, parsed.data.skinId, Date.now());
+    return { ok: true };
   });
 }

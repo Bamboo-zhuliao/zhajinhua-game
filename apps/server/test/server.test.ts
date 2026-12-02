@@ -374,4 +374,66 @@ describe('Zhajinhua Authoritative Server', () => {
       ws2.close();
     }
   });
+
+  it('supports admin hand audit, announcement lifecycle, and skin gifting', async () => {
+    const adminLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        username: ctx.config.adminUsername,
+        password: ctx.config.adminPassword,
+      }),
+    });
+    const { token: adminToken } = (await adminLogin.json()) as any;
+
+    const guestRes = await fetch(`${baseUrl}/api/auth/guest`, { method: 'POST' });
+    const guest = (await guestRes.json()) as any;
+
+    // Grant skin and let guest equip it
+    const grantRes = await fetch(`${baseUrl}/api/admin/users/${guest.user.id}/grant-skin`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ skinId: 'felt_midnight_obsidian' }),
+    });
+    expect(grantRes.status).toBe(200);
+
+    const equipRes = await fetch(`${baseUrl}/api/skins/equip`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${guest.token}` },
+      body: JSON.stringify({ skinId: 'felt_midnight_obsidian' }),
+    });
+    expect(equipRes.status).toBe(200);
+    const equipBody = (await equipRes.json()) as any;
+    expect(equipBody.loadout.table_felt).toBe('felt_midnight_obsidian');
+
+    // Admin hands audit contains the hand played in previous test
+    const handsRes = await fetch(`${baseUrl}/api/admin/hands`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(handsRes.status).toBe(200);
+    const handsBody = (await handsRes.json()) as any;
+    expect(handsBody.hands.length).toBeGreaterThanOrEqual(1);
+
+    // Announcement create -> patch -> delete
+    const annCreate = await fetch(`${baseUrl}/api/admin/announcements`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ title: '停服维护', content: '今晚 23:00 维护 5 分钟', active: true }),
+    });
+    expect(annCreate.status).toBe(200);
+    const { id: annId } = (await annCreate.json()) as any;
+
+    const annPatch = await fetch(`${baseUrl}/api/admin/announcements/${annId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ active: false }),
+    });
+    expect(annPatch.status).toBe(200);
+
+    const annDel = await fetch(`${baseUrl}/api/admin/announcements/${annId}`, {
+      method: 'DELETE',
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(annDel.status).toBe(200);
+  });
 });

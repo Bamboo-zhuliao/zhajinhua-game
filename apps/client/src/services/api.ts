@@ -5,6 +5,7 @@ import {
 } from '@zhajinhua/game-core';
 
 const TOKEN_KEY = 'zjh_auth_token_v1';
+const SERVER_URL_KEY = 'zjh_server_url_v1';
 
 export interface ClientUser {
   id: string;
@@ -62,9 +63,32 @@ export interface HandHistoryItem {
   ended_at: number;
 }
 
+export function getCustomServerUrl(): string {
+  try {
+    return window.localStorage.getItem(SERVER_URL_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function setCustomServerUrl(url: string): void {
+  try {
+    const clean = url.trim().replace(/\/+$/, '');
+    if (clean) {
+      window.localStorage.setItem(SERVER_URL_KEY, clean);
+    } else {
+      window.localStorage.removeItem(SERVER_URL_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function getApiBase(): string {
+  const custom = getCustomServerUrl();
+  if (custom) return custom;
   const envBase = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE;
-  return envBase ? envBase.replace(/\/$/, '') : '';
+  return envBase ? envBase.replace(/\/+$/, '') : '';
 }
 
 export function getStoredToken(): string | null {

@@ -14,6 +14,7 @@ import { registerSkinRoutes } from './routes/skins.js';
 import { registerMonetizationRoutes } from './routes/monetization.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerWsRoute } from './routes/ws.js';
+import { registerStaticRoutes } from './routes/static.js';
 
 export async function createApp(overrides: Partial<ServerConfig> = {}) {
   const config = loadConfig(overrides);
@@ -44,6 +45,7 @@ export async function createApp(overrides: Partial<ServerConfig> = {}) {
   registerMonetizationRoutes(app, { auth, economy, monetization });
   registerAdminRoutes(app, { db, auth, economy, rooms: roomManager });
   registerWsRoute(app, { auth, rooms: roomManager });
+  registerStaticRoutes(app);
 
   const close = async () => {
     roomManager.disposeAll();
