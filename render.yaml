@@ -17,7 +17,3 @@ services:
         value: 'admin'
       - key: ADMIN_PASSWORD
         generateValue: true
-    disk:
-      name: zhajinhua-sqlite-data
-      mountPath: /app/data
-      sizeGB: 1

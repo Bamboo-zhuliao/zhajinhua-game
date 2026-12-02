@@ -43,12 +43,13 @@ docker run -d \
   zhajinhua-game
 ```
 
-## 4. 云端一键免费/低成本部署（Render）
+## 4. 云端一键免费部署（Render Free Tier）
 
-仓库根目录已内置 [render.yaml](render.yaml)：
-1. 将代码推送到 GitHub。
-2. 登录 Render.com → **New +** → **Blueprint** → 选择本仓库，自动识别 Docker 与持久化磁盘配置。
+仓库根目录已内置 [render.yaml](render.yaml)（已适配 0 元 Free Tier，无需绑定信用卡或付费磁盘）：
+1. 确保最新代码已推送到 GitHub。
+2. 点击一键部署链接：[Deploy to Render](https://render.com/deploy?repo=https://github.com/Bamboo-zhuliao/zhajinhua-game)（或在 Render.com → **New +** → **Blueprint** 选择本仓库）。
 3. 部署完成后获得 `https://xxx.onrender.com` 外网域名，手机 4G/5G 流量也可直接联机测试。
+   > 注：Render 免费版使用临时容器存储，实例长时间无访问休眠重启后测试数据会重置；正式长期运营可在 Render 挂载持久化磁盘或切换为外接 PostgreSQL。
 
 ## 5. 云端自动打包 Android APK（无需本机安装 Android Studio / JDK）
 

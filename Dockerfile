@@ -2,7 +2,7 @@ FROM node:24-slim
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@12.18.0 --activate
+RUN npm install -g pnpm@12.18.0
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/game-core/package.json packages/game-core/
@@ -23,7 +23,6 @@ ENV PORT=3100
 ENV DB_PATH=/app/data/zhajinhua.db
 
 RUN mkdir -p /app/data
-VOLUME ["/app/data"]
 
 EXPOSE 3100
 
