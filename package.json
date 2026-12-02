@@ -1,0 +1,12 @@
+{
+  "name": "zhajinhua-monorepo",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "dev:server": "pnpm --filter @zhajinhua/server dev",
+    "dev:client": "pnpm --filter @zhajinhua/client dev"
+  }
+}
